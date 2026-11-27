@@ -183,6 +183,13 @@ nav .fab .ic{width:26px;height:26px}
 .warnbox{background:color-mix(in srgb,var(--warn) 16%,var(--card));border-radius:16px;padding:12px 14px;margin:10px 0;font-size:15px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 
+.map{height:240px;border-radius:18px;overflow:hidden;background:var(--card);position:relative;z-index:0;margin-top:10px}
+.map.sm{height:190px}.map .route{height:100%;border-radius:0}
+.mapw{position:relative}.mapw .map.lv{height:min(42vh,320px)}
+.mapbtn{position:absolute;right:10px;bottom:10px;z-index:500;background:var(--card);box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.kmk{background:#11141a;color:#fff;border:2px solid #fff;border-radius:99px;display:grid!important;place-items:center;font:800 11px var(--f);box-shadow:0 1px 4px rgb(0 0 0/.3)}
+.leaflet-control-attribution{font-size:9px!important}
+
 body{padding-top:env(safe-area-inset-top)}
 </style></head><body>
 <main id="app"></main>
@@ -519,7 +526,26 @@ const tab=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'hoje'};
 function render(){const t=tab();$('#app').innerHTML=VIEWS[t]();document.querySelectorAll('nav [data-t]').forEach(b=>{if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});FIG.mount($('#app'))}
 
 /* ================= telas cheias, sheets, toast ================= */
-function openScr(html){const s=$('#scr');s.innerHTML=html;s.classList.add('on');s.scrollTop=0;document.body.style.overflow='hidden';FIG.mount(s)}
+/* ---- mapa (Leaflet + CARTO), só fora do Claude ---- */
+let LL=null;
+function loadLeaflet(){if(IN_FRAME)return Promise.reject(new Error('frame'));if(window.L)return Promise.resolve(window.L);if(LL)return LL;
+ LL=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>ok(window.L);s.onerror=()=>{LL=null;no(new Error('leaflet'))};document.head.appendChild(s)});return LL}
+const darkMode=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function baseMap(L,el){el.innerHTML='';const m=L.map(el,{zoomControl:false,attributionControl:true,tap:true});L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/'+(darkMode()?'dark_all':'voyager')+'/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(m);m.attributionControl.setPrefix(false);setTimeout(()=>m.invalidateSize(),120);return m}
+const meIcon=L=>({radius:8,color:'#fff',weight:3,fillColor:'#2b9ae6',fillOpacity:1});
+function mapsInit(){document.querySelectorAll('[data-map]:not([data-mi])').forEach(el=>{el.dataset.mi=1;const t=el.dataset.map;
+ loadLeaflet().then(L=>{
+  if(t==='setup'||t==='live'){if(!R)return;const m=baseMap(L,el),f=R.kf;const c=f?[f.la,f.lo]:[-23.3045,-51.1696];m.setView(c,f?17:13);
+   R.map=m;R.mAcc=L.circle(c,{radius:R.gps||30,stroke:false,fillColor:'#2b9ae6',fillOpacity:.15}).addTo(m);R.mMe=L.circleMarker(c,meIcon(L)).addTo(m);R.follow=true;
+   if(t==='live'){R.mLine=L.polyline(R.route,{color:'#ff5a36',weight:6,opacity:.95,lineJoin:'round'}).addTo(m);m.on('dragstart',()=>{R.follow=false;const b=$('#mfol');if(b)b.style.display=''})}}
+  else if(t==='route'){const r=el.dataset.src==='cur'?{route:R.route,splitPts:R.splitPts}:allRuns().find(x=>x.id===el.dataset.id);if(!r||!r.route||r.route.length<2)return;drawRoute(L,baseMap(L,el),r)}
+ }).catch(()=>{})})}
+function drawRoute(L,m,r){const ln=L.polyline(r.route,{color:'#ff5a36',weight:6,lineJoin:'round'}).addTo(m);
+ L.circleMarker(r.route[0],{radius:7,color:'#fff',weight:3,fillColor:'#12a865',fillOpacity:1}).addTo(m);L.circleMarker(r.route[r.route.length-1],{radius:7,color:'#fff',weight:3,fillColor:'#11141a',fillOpacity:1}).addTo(m);
+ (r.splitPts||[]).forEach((p,i)=>L.marker(p,{icon:L.divIcon({className:'kmk',html:String(i+1),iconSize:[24,24]})}).addTo(m));
+ m.fitBounds(ln.getBounds(),{padding:[24,24]})}
+function mapUpdate(pt,acc,added){if(!R||!R.map||!window.L)return;const c=[pt.la,pt.lo];R.mMe&&R.mMe.setLatLng(c);R.mAcc&&R.mAcc.setLatLng(c).setRadius(acc||10);if(added&&R.mLine)R.mLine.addLatLng(c);if(R.follow)R.map.panTo(c,{animate:true})}
+function openScr(html){if(R)R.map=null;const s=$('#scr');s.innerHTML=html;s.classList.add('on');s.scrollTop=0;document.body.style.overflow='hidden';FIG.mount(s);setTimeout(mapsInit,0)}
 function closeScr(){const s=$('#scr');s.classList.remove('on');s.innerHTML='';document.body.style.overflow='';render()}
 function openSheet(html){const s=$('#sheet');s.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;s.classList.add('on');FIG.mount(s)}
 function closeSheet(){const s=$('#sheet');s.classList.remove('on');s.innerHTML=''}
@@ -555,7 +581,7 @@ function setupHtml(){const o=R.opts[R.sel],s=o.s;
  ${R.opts.length>1?`<div class="seg" style="margin-bottom:10px">${R.opts.map((x,i)=>`<button class="${i===R.sel?'on':''}" data-act="ropt" data-i="${i}">${i===0&&x.s.st?'Treino do dia':'Livre'}</button>`).join('')}</div>`:''}
  <div class="seg">${[['gps','pin','Rua (GPS)'],['tread','tread','Esteira']].map(m=>`<button class="${R.mode===m[0]?'on':''}" data-act="rmode" data-m="${m[0]}">${ic(m[1])} ${m[2]}</button>`).join('')}</div>
  ${s.st?`<div class="card">${profile(s.st,1)}${lines(s.st).map(L=>{const st=L.s;return `<div class="row sp" style="padding:4px 0"><span>${L.n>1?L.n+' × ':''}${esc(L.base?(PL[L.base]||L.base):st[0])} ${valTxt(st[1],st[2])}</span><b style="white-space:nowrap">${zTxt(st[3])}</b></div>`}).join('')}</div>`:`<div class="card"><p class="sub" style="margin:0">Corrida sem estrutura. Aviso por voz a cada km com parcial e ritmo médio.</p></div>`}
- <div class="card" id="gpsbox">${gpsBox()}</div>
+ ${R.mode==='gps'&&!IN_FRAME?'<div class="map sm" data-map="setup"></div>':''}<div class="card" id="gpsbox">${gpsBox()}</div>
  <button class="round" data-act="go" aria-label="Iniciar corrida" style="margin-top:18px;width:96px;height:96px">${ic('play')}</button>
  <p class="sub" style="text-align:center">Deixa o som ligado: o app fala as etapas, parciais e se você está no ritmo.</p></div>`}
 function gpsBars(a){const n=a==null?0:a<=8?4:a<=15?3:a<=25?2:1;return `<span style="display:inline-flex;gap:2px;align-items:flex-end;height:14px">${[1,2,3,4].map(i=>`<i style="display:block;width:4px;height:${i*3+2}px;border-radius:2px;background:${i<=n?(n>=3?'var(--ok)':'var(--warn)'):'var(--line)'}"></i>`).join('')}</span>`}
@@ -568,29 +594,29 @@ function startWatch(){if(R.mode!=='gps'||R.watch!=null)return;if(!navigator.geol
 function stopWatch(){if(R&&R.watch!=null){try{navigator.geolocation.clearWatch(R.watch)}catch(e){}R.watch=null}}
 function kal(c,t){const a=Math.max(c.accuracy,3);if(!R.kf){R.kf={la:c.latitude,lo:c.longitude,v:a*a,t};return R.kf}const k=R.kf,dt=Math.max(0,(t-k.t)/1000);k.v+=dt*9;k.t=t;const K=k.v/(k.v+a*a);k.la+=K*(c.latitude-k.la);k.lo+=K*(c.longitude-k.lo);k.v*=(1-K);return k}
 function onPos(p){if(!R)return;const c=p.coords;R.gps=c.accuracy;R.gpsErr=null;R.fixT=Date.now();
- if(R.state==='setup'||R.state==='count'){kal(c,p.timestamp);const b=$('#gpsbox');if(b)b.innerHTML=gpsBox();return}
- if(R.state!=='run')return;
+ if(R.state==='setup'||R.state==='count'){const f=kal(c,p.timestamp);mapUpdate(f,c.accuracy,false);const b=$('#gpsbox');if(b)b.innerHTML=gpsBox();return}
+ if(R.state!=='run'){mapUpdate({la:c.latitude,lo:c.longitude},c.accuracy,false);return}
  const gap=R.last?(p.timestamp-R.last.t)/1000:0;
  if(c.accuracy>25&&!(gap>12&&c.accuracy<=50))return;
  const f=kal(c,p.timestamp),pt={la:f.la,lo:f.lo,t:p.timestamp};
- if(!R.last){R.last=pt;R.rp=pt;R.route.push([+pt.la.toFixed(5),+pt.lo.toFixed(5)]);return}
+ if(!R.last){R.last=pt;const nw=!R.rp;R.rp=pt;R.route.push([+pt.la.toFixed(5),+pt.lo.toFixed(5)]);mapUpdate(pt,c.accuracy,true);return}
  const dt=(pt.t-R.last.t)/1000;if(dt<=0)return;const dPos=hav(R.last,pt);let add=0;
  const spd=(c.speed!=null&&c.speed>=0&&!isNaN(c.speed))?c.speed:null;
  if(spd!=null&&dt<=8){add=Math.min(spd,8)*dt;R.spd.push({t:Date.now(),s:spd})}
  else{if(dPos/dt>8.5)return;if(dPos<Math.max(2.5,c.accuracy*.5))return;add=dPos}
  R.dist+=add;R.last=pt;
- if(hav(R.rp,pt)>=5){R.rp=pt;R.route.push([+pt.la.toFixed(5),+pt.lo.toFixed(5)])}
+ let ad=false;if(hav(R.rp,pt)>=5){R.rp=pt;R.route.push([+pt.la.toFixed(5),+pt.lo.toFixed(5)]);ad=true}mapUpdate(pt,c.accuracy,ad);
  R.win.push({t:el(),d:R.dist});afterDist();draftRun()}
 const el=()=>R.acc+(R.state==='run'?Date.now()-R.t0:0);
 function startRun(){const o=R.opts[R.sel];
- Object.assign(R,{k:o.k,id:o.id,name:o.s.n,tag:o.s.tag,steps:o.s.st?o.s.st.map(x=>({l:x[0],k:x[1],v:x[2],z:x[3],km:stepKm(x),dur:stepSec(x)})):null,i:0,stepT:0,stepD:0,acc:0,t0:0,dist:0,route:[],win:[],spd:[],last:null,rp:null,splits:[],bp:{},cue:0,stepsDone:false,started:Date.now()});
+ Object.assign(R,{k:o.k,id:o.id,name:o.s.n,tag:o.s.tag,steps:o.s.st?o.s.st.map(x=>({l:x[0],k:x[1],v:x[2],z:x[3],km:stepKm(x),dur:stepSec(x)})):null,i:0,stepT:0,stepD:0,acc:0,t0:0,dist:0,route:[],splitPts:[],win:[],spd:[],last:null,rp:null,splits:[],bp:{},cue:0,stepsDone:false,started:Date.now()});
  if(R.mode==='tread')stopWatch();
  beep(.001,.01);wake();let n=3;R.state='count';
  const c=document.createElement('div');c.className='count';c.textContent=n;document.body.appendChild(c);speak('3');
  const iv=setInterval(()=>{n--;if(n>0){c.textContent=n;beep(660);speak(String(n))}else{clearInterval(iv);c.remove();beep(990,.35);R.state='run';R.t0=Date.now();R.lastTick=Date.now();openScr(liveHtml());speak(R.steps?say(R.steps[0]):'Vai!');clearInterval(RT);RT=setInterval(tickRun,250);tickRun()}},1000)}
 function say(s){const l=s.l.replace(/(\d+)\/(\d+)/,'$1 de $2'),v=s.k==='d'?(s.v>=1000?String(s.v/1000).replace('.',' vírgula ')+' quilômetros':s.v+' metros'):(s.v>=60?Math.floor(s.v/60)+(s.v>=120?' minutos':' minuto')+(s.v%60?' e '+s.v%60+' segundos':''):s.v+' segundos'),r=Z(s.z);return `${l}. ${v}. ${r[0]?'Ritmo '+spk((r[0]+r[1])/2):r[2]}.`}
 function curPace(){if(R.mode==='tread'){const s=R.steps&&!R.stepsDone?R.steps[R.i]:null;return mid(s?s.z:'fac')}const now=Date.now();while(R.spd.length&&now-R.spd[0].t>12000)R.spd.shift();if(R.spd.length>=3){const v=R.spd.reduce((a,x)=>a+x.s,0)/R.spd.length;return v>.7?1000/v:0}const w=R.win,e=el();while(w.length>2&&e-w[0].t>30000)w.shift();if(w.length<2)return 0;const dd=w[w.length-1].d-w[0].d,dt=(w[w.length-1].t-w[0].t)/1000;return dd>=15?dt/(dd/1000):0}
-function afterDist(){const e=el();while(R.dist>=(R.splits.length+1)*1000){const prev=R.splits.reduce((a,b)=>a+b,0),sp=e/1000-prev;R.splits.push(sp);const n=R.splits.length;speak(`Quilômetro ${n}. Parcial ${spk(sp)}. Ritmo médio ${spk(e/1000/(R.dist/1000))}.`)}}
+function afterDist(){const e=el();while(R.dist>=(R.splits.length+1)*1000){const prev=R.splits.reduce((a,b)=>a+b,0),sp=e/1000-prev;R.splits.push(sp);if(R.last)R.splitPts.push([+R.last.la.toFixed(5),+R.last.lo.toFixed(5)]);const n=R.splits.length;speak(`Quilômetro ${n}. Parcial ${spk(sp)}. Ritmo médio ${spk(e/1000/(R.dist/1000))}.`)}}
 function tickRun(){if(!R||R.state==='done')return;const now=Date.now();
  if(R.state==='run'&&R.mode==='tread'){const dt=(now-R.lastTick)/1000;R.dist+=dt/curPace()*1000;afterDist()}R.lastTick=now;
  const e=el()/1000;
@@ -604,7 +630,7 @@ function liveHtml(){return `<div class="live"><div class="row sp"><span class="c
  <div id="lvStep"></div>
  <div class="num bigt" id="lvTime">0:00</div>
  <div class="lg"><div><b class="num" id="lvDist">0,00</b><span>km</span></div><div><b class="num" id="lvPace">--:--</b><span>ritmo atual /km</span></div><div><b class="num" id="lvAvg">--:--</b><span>ritmo médio /km</span></div><div><b class="num" id="lvSplit">--:--</b><span id="lvSplitL">último km</span></div></div>
- ${R.mode==='gps'?`<svg class="route" id="lvRoute" viewBox="0 0 300 170" preserveAspectRatio="xMidYMid meet" style="margin-top:10px"></svg>`:''}
+ ${R.mode==='gps'?(IN_FRAME?`<svg class="route" id="lvRoute" viewBox="0 0 300 170" preserveAspectRatio="xMidYMid meet" style="margin-top:10px"></svg>`:`<div class="mapw"><div class="map lv" data-map="live"><svg class="route" id="lvRoute" viewBox="0 0 300 170"></svg></div><button class="ib mapbtn" id="mfol" data-act="mfollow" style="display:none" aria-label="Centralizar em mim">${ic('pin')}</button></div>`):''}
  <div class="ctlbar"><div class="ctl"><button class="btn gh" data-act="rnext" id="lvNext" ${R.steps?'':'style="visibility:hidden"'}>${ic('skip')} Etapa</button><button class="round" data-act="rpause" id="lvPause" aria-label="Pausar">${ic('pause')}</button><button class="btn gh" data-act="rfinish" id="lvFin">${ic('stop')} Fim</button></div><div class="sub" id="lvHint" style="text-align:center;margin:6px 0 0">Mantém a tela acesa: o iPhone pausa o GPS de apps web com a tela bloqueada</div></div></div>`}
 function updLive(){if(!R||R.state==='setup')return;const e=el()/1000,km=R.dist/1000,cp=curPace();
  const T=(id,v)=>{const x=document.getElementById(id);if(x)x.textContent=v};
@@ -625,11 +651,11 @@ function routeSvg(pts,W=300,H=170){if(pts.length<2)return '';const la0=pts[0][0]
  const P=xy.map(p=>[(p[0]-mnx)*sc+ox,(p[1]-mny)*sc+oy]),d=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
  return `<path d="${d}" fill="none" stroke="var(--run)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${P[0][0]}" cy="${P[0][1]}" r="6" fill="var(--ok)" stroke="var(--card)" stroke-width="2"/><circle cx="${P[P.length-1][0]}" cy="${P[P.length-1][1]}" r="6" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>`}
 let drT=0;function draftRun(force){if(!R||R.state==='setup'||R.state==='done')return;const now=Date.now();if(!force&&now-drT<5000)return;drT=now;
- try{localStorage.setItem('sub30_run',JSON.stringify({k:R.k,id:R.id,name:R.name,tag:R.tag,mode:R.mode,steps:R.steps,i:R.i,stepT:R.stepT,stepD:R.stepD,stepsDone:R.stepsDone,acc:el(),dist:R.dist,route:R.route,splits:R.splits,saved:now}))}catch(e){}}
+ try{localStorage.setItem('sub30_run',JSON.stringify({k:R.k,id:R.id,name:R.name,tag:R.tag,mode:R.mode,steps:R.steps,i:R.i,stepT:R.stepT,stepD:R.stepD,stepsDone:R.stepsDone,acc:el(),dist:R.dist,route:R.route,splitPts:R.splitPts,splits:R.splits,saved:now}))}catch(e){}}
 function clearDraft(){try{localStorage.removeItem('sub30_run')}catch(e){}}
 function getDraft(){try{const d=JSON.parse(localStorage.getItem('sub30_run')||'null');return d&&Date.now()-d.saved<12*3600e3?d:null}catch(e){return null}}
 function checkRunDraft(){const d=getDraft();if(!d||R)return;openSheet(`<h2>Corrida não finalizada</h2><p class="sub">${esc(d.name)} · ${kmf(d.dist/1000,2)} km em ${mmss(d.acc/1000)}. O app foi fechado ou a página recarregou no meio da corrida.</p><div class="row nw" style="margin-top:12px"><button class="btn run w" data-act="drresume">Retomar</button><button class="btn gh w" data-act="drsave">Encerrar e salvar</button></div><button class="btn gh w" data-act="drdrop" style="margin-top:8px">Descartar</button>`)}
-function restoreDraft(d){R={sel:0,opts:[],mode:d.mode,state:'pause',gps:null,gpsErr:null,watch:null,k:d.k,id:d.id,name:d.name,tag:d.tag,steps:d.steps,i:d.i,stepT:d.stepT,stepD:d.stepD,stepsDone:d.stepsDone,acc:d.acc,t0:0,dist:d.dist,route:d.route||[],win:[],spd:[],last:null,rp:null,splits:d.splits||[],bp:{},cue:0,started:Date.now()};if(R.mode==='gps')startWatch()}
+function restoreDraft(d){R={sel:0,opts:[],mode:d.mode,state:'pause',gps:null,gpsErr:null,watch:null,k:d.k,id:d.id,name:d.name,tag:d.tag,steps:d.steps,i:d.i,stepT:d.stepT,stepD:d.stepD,stepsDone:d.stepsDone,acc:d.acc,t0:0,dist:d.dist,route:d.route||[],splitPts:d.splitPts||[],win:[],spd:[],last:null,rp:null,splits:d.splits||[],bp:{},cue:0,started:Date.now()};if(R.mode==='gps')startWatch()}
 function pauseRun(){if(R.state==='run'){R.acc+=Date.now()-R.t0;R.state='pause';speak('Pausado')}else if(R.state==='pause'){R.t0=Date.now();R.lastTick=Date.now();R.last=null;R.kf=null;R.state='run';speak('Retomando');wake();if(!RT){RT=setInterval(tickRun,250)}}draftRun(true);updLive()}
 function finishRun(){if(R.state==='run'){R.acc+=Date.now()-R.t0}clearDraft();R.state='done';clearInterval(RT);stopWatch();unwake();speak('Corrida finalizada.');
  const sec=Math.round(R.acc/1000),km=R.dist/1000;R.sum={sec,km,rpe:0};openScr(summaryHtml())}
@@ -637,14 +663,14 @@ function summaryHtml(){const s=R.sum,mx=Math.max(...R.splits,1),mn=Math.min(...R
  return `<div class="scr">${bar('Resumo','rdiscard')}
  <div class="eyebrow">${fmtD(R.k)} · ${R.mode==='gps'?'GPS':'esteira'}</div><h1 style="margin:4px 0 12px">${esc(R.name)}</h1>
  <div class="lg"><div><b class="num">${kmf(s.km,2)}</b><span>km</span></div><div><b class="num">${mmss(s.sec)}</b><span>tempo</span></div><div><b class="num">${s.km>.05?mmss(s.sec/s.km):'--'}</b><span>ritmo médio /km</span></div><div><b class="num">${s.km>4.8?mmss(s.sec*5/s.km):'--'}</b><span>projeção 5K</span></div></div>
- ${R.route.length>1?`<svg class="route" viewBox="0 0 300 170" style="margin-top:10px">${routeSvg(R.route)}</svg>`:''}
+ ${R.route.length>1?(IN_FRAME?`<svg class="route" viewBox="0 0 300 170" style="margin-top:10px">${routeSvg(R.route)}</svg>`:`<div class="map" data-map="route" data-src="cur"><svg class="route" viewBox="0 0 300 170">${routeSvg(R.route)}</svg></div>`):''}
  ${R.splits.length?`<div class="card splits"><h3>Parciais</h3>${R.splits.map((x,i)=>`<div class="li"><b style="width:44px">km ${i+1}</b><div class="grow"><div class="spb" style="width:${30+70*(mx-x)/((mx-mn)||1)}%"></div></div><b class="right num" style="font-size:16px">${mmss(x)}</b></div>`).join('')}</div>`:''}
  ${R.mode==='tread'?`<label class="l" for="tdk">Distância da esteira (km)</label><input class="f" id="tdk" inputmode="decimal" value="${kmf(s.km,2)}">`:''}
  <label class="l">Esforço percebido</label><div class="faces" style="grid-template-columns:repeat(5,minmax(0,1fr))">${['Muito leve','Leve','Moderado','Forte','Máximo'].map((l,i)=>`<button data-act="rrpe" data-v="${i+1}" class="${s.rpe===i+1?'on':''}" style="min-height:52px">${l}</button>`).join('')}</div>
  <label class="l" for="rnote">Nota</label><textarea id="rnote" rows="2" placeholder="Como foi?"></textarea>
  <button class="btn run w" data-act="rsave" style="margin-top:14px">Salvar corrida</button></div>`}
 function saveRun(){const s=R.sum;let km=s.km;const td=$('#tdk');if(td)km=num(td.value)||km;if(km<.05){toast('Distância muito curta pra salvar');return}
- const run={id:'r'+Date.now().toString(36),d:R.k,h:pad(new Date().getHours())+':'+pad(new Date().getMinutes()),wid:R.id==='livre'?'':R.k+'|'+R.id,n:R.name,km:Math.round(km*1000)/1000,sec:s.sec,splits:R.splits.map(Math.round),route:simplify(R.route,240),src:R.mode==='gps'?'gps':'esteira',rpe:s.rpe,nota:($('#rnote')||{}).value||''};
+ const run={id:'r'+Date.now().toString(36),d:R.k,h:pad(new Date().getHours())+':'+pad(new Date().getMinutes()),wid:R.id==='livre'?'':R.k+'|'+R.id,n:R.name,km:Math.round(km*1000)/1000,sec:s.sec,splits:R.splits.map(Math.round),splitPts:R.splitPts||[],route:simplify(R.route,400),src:R.mode==='gps'?'gps':'esteira',rpe:s.rpe,nota:($('#rnote')||{}).value||''};
  S.runs.push(run);let msg='Corrida salva';
  if(/Teste|Prova/.test(R.tag||'')&&km>=4.8&&km<=5.6){const est=Math.round(s.sec*5/km);S.settings.cur5k=est;S.settings.hist=[...(S.settings.hist||[]),{d:R.k,sec:est}];msg='Ritmos recalculados: 5K em '+mmss(est)}
  save();R=null;closeScr();toast(msg)}
@@ -652,7 +678,7 @@ function simplify(p,n){if(p.length<=n)return p;const st=p.length/n,o=[];for(let 
 function runView(id){const r=allRuns().find(x=>x.id===id);if(!r)return;
  openScr(`<div class="scr">${bar(esc(r.n))}<div class="eyebrow">${fmtD(r.d)} · ${{gps:'GPS',esteira:'esteira',manual:'manual',strava:'Strava'}[r.src]||''}</div><h1 style="margin:4px 0 12px">${kmf(r.km,2)} km</h1>
  <div class="lg"><div><b class="num">${mmss(r.sec)}</b><span>tempo</span></div><div><b class="num">${mmss(r.sec/r.km)}</b><span>ritmo médio /km</span></div></div>
- ${r.route&&r.route.length>1?`<svg class="route" viewBox="0 0 300 170" style="margin-top:10px">${routeSvg(r.route)}</svg>`:''}
+ ${r.route&&r.route.length>1?(IN_FRAME?`<svg class="route" viewBox="0 0 300 170" style="margin-top:10px">${routeSvg(r.route)}</svg>`:`<div class="map" data-map="route" data-id="${esc(r.id)}"><svg class="route" viewBox="0 0 300 170">${routeSvg(r.route)}</svg></div>`):''}
  ${r.splits&&r.splits.length?`<div class="card splits"><h3>Parciais</h3>${r.splits.map((x,i)=>`<div class="li"><b style="width:44px">km ${i+1}</b><div class="grow"></div><b class="num" style="font-size:16px">${mmss(x)}</b></div>`).join('')}</div>`:''}
  ${r.nota?`<p>${esc(r.nota)}</p>`:''}${r.src!=='strava'?`<button class="btn gh w" data-act="rdel" data-id="${esc(r.id)}" style="margin-top:12px">Apagar corrida</button>`:''}</div>`)}
 function manualRun(k,id){const s=k?findRun(k,id):null;R=null;
@@ -771,6 +797,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case 'rfinish':if(b.dataset.c){finishRun()}else{b.dataset.c=1;b.innerHTML='Toca de novo';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.innerHTML=ic('stop')+' Fim'}},3000)}break;
  case 'rrpe':R.sum.rpe=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));break;
  case 'rsave':saveRun();break;
+ case 'mfollow':if(R&&R.map){R.follow=true;b.style.display='none';if(R.last)R.map.panTo([R.last.la,R.last.lo])}break;
  case 'drresume':{const d=getDraft();closeSheet();if(!d)break;restoreDraft(d);openScr(liveHtml());clearInterval(RT);RT=setInterval(tickRun,250);updLive();break}
  case 'drsave':{const d=getDraft();closeSheet();if(!d)break;restoreDraft(d);stopWatch();R.state='done';clearDraft();R.sum={sec:Math.round(d.acc/1000),km:d.dist/1000,rpe:0};openScr(summaryHtml());break}
  case 'drdrop':clearDraft();closeSheet();break;
