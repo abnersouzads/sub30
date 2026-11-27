@@ -72,10 +72,10 @@ h1{font-size:34px;font-weight:800}h2{font-size:24px;font-weight:800}h3{font-size
 canvas[data-ex]{width:100%;height:100%;display:block;object-fit:contain}
 /* prontidão */
 .ready{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center}
-.ring{position:relative;width:84px;height:84px}.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ring{position:relative;width:84px;height:84px}.ring>svg{width:84px;height:84px;transform:rotate(-90deg)}
 .ring .num{position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.mini .card{margin:0;text-align:center;padding:14px 8px}.mini .ring,.mini .ring svg{width:64px;height:64px;margin:0 auto}.mini .ring .num{font-size:17px}
+.mini .card{margin:0;text-align:center;padding:14px 8px}.mini .ring,.mini .ring>svg{width:64px;height:64px;margin:0 auto}.mini .ring .num{font-size:17px}
 .mini small{display:block;color:var(--mut);font-size:12px;font-weight:600;margin-top:6px}
 /* listas */
 .li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;min-height:56px}
@@ -98,25 +98,28 @@ canvas[data-ex]{width:100%;height:100%;display:block;object-fit:contain}
 /* telas cheias */
 #scr{position:fixed;inset:0;background:var(--bg);z-index:40;overflow:auto;display:none;padding-bottom:env(safe-area-inset-bottom)}
 #scr.on{display:block}
-.scr{max-width:560px;margin:0 auto;padding:12px 16px 230px}
+.scr{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 230px}
 .bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
 .sheet-bg{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
 .sheet-bg.on{display:flex}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
 /* corrida ao vivo */
-.live{display:flex;flex-direction:column;min-height:100vh;max-width:560px;margin:0 auto;padding:12px 16px calc(20px + env(safe-area-inset-bottom))}
+.live{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(170px + env(safe-area-inset-bottom))}
+.ctlbar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.ctlbar .ctl{max-width:560px;margin:0 auto;padding:0}
 .stepbox{border-radius:20px;padding:14px 16px;background:var(--card);margin:8px 0}
 .stepbox.hot{background:linear-gradient(140deg,var(--run),var(--run2));color:#fff}
 .pbar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.pbar i{display:block;height:100%;background:var(--ink);border-radius:9px}
 .stepbox.hot .pbar{background:rgba(255,255,255,.3)}.stepbox.hot .pbar i{background:#fff}
-.bigt{font-size:clamp(64px,22vw,104px);text-align:center;margin:10px 0 4px}
+.bigt{font-size:clamp(56px,19vw,96px);text-align:center;margin:8px 0 4px}
 .lg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .lg div{background:var(--card);border-radius:18px;padding:14px}.lg .num{font-size:30px;display:block}.lg span{color:var(--mut);font-size:13px;font-weight:600}
 .status{display:inline-flex;font-weight:800;font-size:14px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.25)}
-.ctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px;margin-top:auto;padding-top:16px;align-items:center}
+.ctl{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;align-items:center}
+.ctl .btn{min-height:56px}
 .round{width:84px;height:84px;border-radius:99px;border:0;background:var(--run);color:#fff;display:grid;place-items:center;margin:0 auto;cursor:pointer}
 .round .ic{width:34px;height:34px}
-.route{width:100%;height:170px;background:var(--card);border-radius:18px;display:block}
+.route{width:100%;height:150px;background:var(--card);border-radius:18px;display:block}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--card2);padding:5px;border-radius:16px}
 .seg button{min-height:48px;border:0;border-radius:12px;background:none;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
 .seg button.on{background:var(--card);box-shadow:0 1px 4px rgb(0 0 0/.12)}
@@ -381,10 +384,23 @@ function migrate(o){const s=Object.assign(DEF(),o||{});s.settings=Object.assign(
  s.v=2;return s}
 let S=DEF();
 try{const l=JSON.parse(localStorage.getItem('sub30')||'null');if(l)S=migrate(l)}catch(e){}
+const IDB={db:null,open(){return new Promise(r=>{try{const q=indexedDB.open('sub30',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{IDB.db=q.result;r(q.result)};q.onerror=()=>r(null)}catch(e){r(null)}})},
+ async get(k){const d=IDB.db||await IDB.open();if(!d)return null;return new Promise(r=>{try{const g=d.transaction('kv').objectStore('kv').get(k);g.onsuccess=()=>r(g.result??null);g.onerror=()=>r(null)}catch(e){r(null)}})},
+ async set(k,v){const d=IDB.db||await IDB.open();if(!d)return;try{d.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}};
+let SY={};try{SY=JSON.parse(localStorage.getItem('sub30_sync')||'{}')}catch(e){}
+const syOn=()=>!IN_FRAME&&SY.url&&SY.key&&SY.code;
+const syH=()=>({apikey:SY.key,Authorization:'Bearer '+SY.key,'x-sync-key':SY.code,'Content-Type':'application/json'});
+async function syPull(){const r=await fetch(SY.url.replace(/\/$/,'')+'/rest/v1/sub30_state?select=data&id=eq.'+encodeURIComponent(SY.code),{headers:syH()});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return j[0]?j[0].data:null}
+async function syPush(){const r=await fetch(SY.url.replace(/\/$/,'')+'/rest/v1/sub30_state',{method:'POST',headers:{...syH(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{id:SY.code,data:S,updated_at:new Date().toISOString()}])});if(!r.ok)throw new Error('HTTP '+r.status)}
+function newCode(){const b=new Uint8Array(16);crypto.getRandomValues(b);return[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function boot(){if(!SY.url){const s=await IDB.get('sync');if(s&&s.url){SY=s;try{localStorage.setItem('sub30_sync',JSON.stringify(SY))}catch(e){}}}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ const v=await IDB.get('state');if(v&&(v.t||0)>(S.t||0)){S=migrate(v);try{localStorage.setItem('sub30',JSON.stringify(S))}catch(e){}if(!R&&!P)render()}
+ if(syOn()){try{const d=await syPull();if(d&&(d.t||0)>(S.t||0)){S=migrate(d);persistLocal();if(!R&&!P)render()}else if(S.t&&(!d||(d.t||0)<S.t))await syPush();cloud='nuvem'}catch(e){cloud='erro'}}}
+function persistLocal(){try{localStorage.setItem('sub30',JSON.stringify(S))}catch(e){}IDB.set('state',clone(S))}
 let dbRef=null,saving=false,again=false,svT=null,cloud=IN_FRAME?'local':'aparelho';
-const SYNC={local:'Salvo neste aparelho',aparelho:'Salvo neste iPhone',nuvem:'Sincronizado',lento:'Conectando…',erro:'Erro ao salvar'};
-function save(){S.t=Date.now();try{localStorage.setItem('sub30',JSON.stringify(S))}catch(e){}clearTimeout(svT);svT=setTimeout(flush,800)}
-async function flush(){if(!dbRef)return;if(saving){again=true;return}saving=true;try{await dbRef.set(clone(S));cloud='nuvem'}catch(e){cloud='erro'}saving=false;if(again){again=false;flush()}}
+const SYNC={local:'Salvo neste aparelho',aparelho:'Salvo neste iPhone (sem nuvem)',nuvem:'Sincronizado na nuvem',lento:'Conectando…',erro:'Erro ao sincronizar com a nuvem'};
+function save(){S.t=Date.now();persistLocal();clearTimeout(svT);svT=setTimeout(flush,1200)}
+async function flush(){if(!dbRef&&!syOn())return;if(saving){again=true;return}saving=true;try{if(dbRef)await dbRef.set(clone(S));else await syPush();cloud='nuvem'}catch(e){cloud='erro'}saving=false;if(again){again=false;flush()}}
 async function initCloud(){if(!IN_FRAME)return;
  for(let i=0;i<30&&typeof window.claude==='undefined';i++)await new Promise(r=>setTimeout(r,100));
  if(typeof window.claude==='undefined'||!window.claude.use)return;
@@ -487,6 +503,11 @@ function vProg(){const t=today(),runs=allRuns(),c=S.settings,pct=clamp((c.base-c
  <button class="btn gh w" data-act="manual" style="margin-top:8px">${ic('plus')} Lançar corrida manual</button></section>`;
  h+=`<section class="card"><details><summary>Importar histórico do Strava</summary><p class="sub">${S.strava.length?S.strava.length+' corridas importadas. Importar de novo só adiciona as novas.':'Grátis, sem assinatura. O Strava só libera pelo site.'}</p><ol class="how"><li>No Safari, abre strava.com e entra na conta.</li><li>Configurações → Minha conta → Baixar ou excluir sua conta → Solicitar arquivo.</li><li>Chega um e-mail com um .zip.</li><li>Descompacta no app Arquivos e escolhe o activities.csv aqui.</li></ol><input class="f" type="file" id="sf" accept=".csv,.zip,text/csv,application/zip"><p class="sub" id="sfm"></p></details></section>`;
  h+=`<section class="card"><details><summary>Ajustes e backup</summary><label class="l" for="c5">Tempo atual nos 5K</label><input class="f" id="c5" value="${mmss(c.cur5k)}" inputmode="numeric"><label class="l" for="g5">Meta</label><input class="f" id="g5" value="${mmss(c.goal+1)}" inputmode="numeric"><button class="btn w" data-act="setsave" style="margin-top:12px">Salvar ajustes</button>
+ ${IN_FRAME?'':`<h3 style="margin-top:18px;font-size:17px">Salvar na nuvem (Supabase)</h3><p class="sub">${syOn()?'Conectado. Tudo que você registra vai pra nuvem e volta se o iPhone apagar os dados.':'Os dados ficam no iPhone. Conecta teu Supabase pra ter cópia na nuvem e usar em mais de um aparelho.'}</p>
+ <label class="l" for="syu">URL do projeto</label><input class="f" id="syu" placeholder="https://xxxx.supabase.co" value="${esc(SY.url||'')}" autocomplete="off">
+ <label class="l" for="syk">Chave anon (public)</label><input class="f" id="syk" placeholder="eyJ..." value="${esc(SY.key||'')}" autocomplete="off">
+ <label class="l" for="syc">Código de sincronização</label><input class="f" id="syc" value="${esc(SY.code||newCode())}" autocomplete="off"><p class="sub">Funciona como senha dos teus dados. Usa o mesmo código em outro aparelho pra puxar tudo.</p>
+ <div class="row nw"><button class="btn w" data-act="syconn">${syOn()?'Salvar e sincronizar':'Conectar'}</button>${syOn()?'<button class="btn gh" data-act="syoff">Desligar</button>':''}</div>`}
  <p class="sub" style="margin-top:16px">Backup: copia teus dados pra levar pra outro aparelho ou versão do app.</p><div class="row nw"><button class="btn gh w" data-act="bkcopy">Copiar dados</button><button class="btn gh w" data-act="bkpaste">Colar dados</button></div><p class="sub">${SYNC[cloud]}</p></details></section>`;
  return `<div class="app">${h}</div>`}
 function trend(hist,goal){const W=300,H=90,xs=hist.map(x=>parse(x.d).getTime()),x0=parse(START).getTime(),x1=parse(RACE).getTime(),ys=[...hist.map(x=>x.sec),goal],y0=Math.min(...ys)-30,y1=Math.max(...ys)+30;
@@ -537,28 +558,38 @@ function setupHtml(){const o=R.opts[R.sel],s=o.s;
  <div class="card" id="gpsbox">${gpsBox()}</div>
  <button class="round" data-act="go" aria-label="Iniciar corrida" style="margin-top:18px;width:96px;height:96px">${ic('play')}</button>
  <p class="sub" style="text-align:center">Deixa o som ligado: o app fala as etapas, parciais e se você está no ritmo.</p></div>`}
+function gpsBars(a){const n=a==null?0:a<=8?4:a<=15?3:a<=25?2:1;return `<span style="display:inline-flex;gap:2px;align-items:flex-end;height:14px">${[1,2,3,4].map(i=>`<i style="display:block;width:4px;height:${i*3+2}px;border-radius:2px;background:${i<=n?(n>=3?'var(--ok)':'var(--warn)'):'var(--line)'}"></i>`).join('')}</span>`}
 function gpsBox(){if(R.mode==='tread')return `<div class="gps"><i class="ok"></i>Esteira: distância estimada pelo ritmo alvo. Ajusta no final se precisar.</div>`;
  if(R.gpsErr)return `<div class="gps"><i class="bad"></i>${R.gpsErr}</div>${IN_FRAME?`<p class="sub">Dentro do app do Claude a localização é bloqueada por segurança. Pra correr com GPS, usa a versão instalada na tela de início do iPhone.${HOSTED_URL?` <a href="${HOSTED_URL}">Abrir versão com GPS</a>`:''}</p><p class="sub">Aqui dá pra usar o modo esteira, ou gravar no Strava e lançar depois.</p>`:''}`;
  if(!R.gps)return `<div class="gps"><i></i>Procurando sinal de GPS…</div>`;
- const a=Math.round(R.gps);return `<div class="gps"><i class="${a<=20?'ok':''}"></i>${a<=20?'GPS pronto':'Sinal fraco, espera um pouco ao ar livre'} · precisão ±${a} m</div>`}
+ const a=Math.round(R.gps);return `<div class="gps">${gpsBars(a)} ${a<=15?'GPS pronto':a<=25?'GPS ok, melhora em céu aberto':'Sinal fraco, espera uns segundos ao ar livre'} · ±${a} m</div><p class="sub" style="margin:6px 0 0">5 a 15 m é a precisão normal do iPhone. O app filtra o ruído e usa a velocidade do GPS pra medir a distância.</p>`}
 function startWatch(){if(R.mode!=='gps'||R.watch!=null)return;if(!navigator.geolocation){R.gpsErr='Este navegador não tem GPS.';return}
  try{R.watch=navigator.geolocation.watchPosition(onPos,e=>{R.gpsErr=e.code===1?'Localização bloqueada':'Sem sinal de GPS';const b=$('#gpsbox');if(b)b.innerHTML=gpsBox()},{enableHighAccuracy:true,maximumAge:0,timeout:30000})}catch(e){R.gpsErr='Localização bloqueada'}}
 function stopWatch(){if(R&&R.watch!=null){try{navigator.geolocation.clearWatch(R.watch)}catch(e){}R.watch=null}}
-function onPos(p){if(!R)return;const c=p.coords;R.gps=c.accuracy;R.gpsErr=null;
- if(R.state==='setup'){const b=$('#gpsbox');if(b)b.innerHTML=gpsBox();return}
- if(R.state!=='run'||c.accuracy>35)return;
- const pt={la:c.latitude,lo:c.longitude,t:p.timestamp};
- if(R.last){const d=hav(R.last,pt),dt=(pt.t-R.last.t)/1000;if(dt<=0||d/dt>9)return;if(d<3)return;R.dist+=d}
- R.last=pt;R.route.push([+c.latitude.toFixed(5),+c.longitude.toFixed(5)]);R.win.push({t:el(),d:R.dist});afterDist()}
+function kal(c,t){const a=Math.max(c.accuracy,3);if(!R.kf){R.kf={la:c.latitude,lo:c.longitude,v:a*a,t};return R.kf}const k=R.kf,dt=Math.max(0,(t-k.t)/1000);k.v+=dt*9;k.t=t;const K=k.v/(k.v+a*a);k.la+=K*(c.latitude-k.la);k.lo+=K*(c.longitude-k.lo);k.v*=(1-K);return k}
+function onPos(p){if(!R)return;const c=p.coords;R.gps=c.accuracy;R.gpsErr=null;R.fixT=Date.now();
+ if(R.state==='setup'||R.state==='count'){kal(c,p.timestamp);const b=$('#gpsbox');if(b)b.innerHTML=gpsBox();return}
+ if(R.state!=='run')return;
+ const gap=R.last?(p.timestamp-R.last.t)/1000:0;
+ if(c.accuracy>25&&!(gap>12&&c.accuracy<=50))return;
+ const f=kal(c,p.timestamp),pt={la:f.la,lo:f.lo,t:p.timestamp};
+ if(!R.last){R.last=pt;R.rp=pt;R.route.push([+pt.la.toFixed(5),+pt.lo.toFixed(5)]);return}
+ const dt=(pt.t-R.last.t)/1000;if(dt<=0)return;const dPos=hav(R.last,pt);let add=0;
+ const spd=(c.speed!=null&&c.speed>=0&&!isNaN(c.speed))?c.speed:null;
+ if(spd!=null&&dt<=8){add=Math.min(spd,8)*dt;R.spd.push({t:Date.now(),s:spd})}
+ else{if(dPos/dt>8.5)return;if(dPos<Math.max(2.5,c.accuracy*.5))return;add=dPos}
+ R.dist+=add;R.last=pt;
+ if(hav(R.rp,pt)>=5){R.rp=pt;R.route.push([+pt.la.toFixed(5),+pt.lo.toFixed(5)])}
+ R.win.push({t:el(),d:R.dist});afterDist();draftRun()}
 const el=()=>R.acc+(R.state==='run'?Date.now()-R.t0:0);
 function startRun(){const o=R.opts[R.sel];
- Object.assign(R,{k:o.k,id:o.id,name:o.s.n,tag:o.s.tag,steps:o.s.st?o.s.st.map(x=>({l:x[0],k:x[1],v:x[2],z:x[3],km:stepKm(x),dur:stepSec(x)})):null,i:0,stepT:0,stepD:0,acc:0,t0:0,dist:0,route:[],win:[],last:null,splits:[],bp:{},cue:0,stepsDone:false});
+ Object.assign(R,{k:o.k,id:o.id,name:o.s.n,tag:o.s.tag,steps:o.s.st?o.s.st.map(x=>({l:x[0],k:x[1],v:x[2],z:x[3],km:stepKm(x),dur:stepSec(x)})):null,i:0,stepT:0,stepD:0,acc:0,t0:0,dist:0,route:[],win:[],spd:[],last:null,rp:null,splits:[],bp:{},cue:0,stepsDone:false,started:Date.now()});
  if(R.mode==='tread')stopWatch();
  beep(.001,.01);wake();let n=3;R.state='count';
  const c=document.createElement('div');c.className='count';c.textContent=n;document.body.appendChild(c);speak('3');
  const iv=setInterval(()=>{n--;if(n>0){c.textContent=n;beep(660);speak(String(n))}else{clearInterval(iv);c.remove();beep(990,.35);R.state='run';R.t0=Date.now();R.lastTick=Date.now();openScr(liveHtml());speak(R.steps?say(R.steps[0]):'Vai!');clearInterval(RT);RT=setInterval(tickRun,250);tickRun()}},1000)}
 function say(s){const l=s.l.replace(/(\d+)\/(\d+)/,'$1 de $2'),v=s.k==='d'?(s.v>=1000?String(s.v/1000).replace('.',' vírgula ')+' quilômetros':s.v+' metros'):(s.v>=60?Math.floor(s.v/60)+(s.v>=120?' minutos':' minuto')+(s.v%60?' e '+s.v%60+' segundos':''):s.v+' segundos'),r=Z(s.z);return `${l}. ${v}. ${r[0]?'Ritmo '+spk((r[0]+r[1])/2):r[2]}.`}
-function curPace(){if(R.mode==='tread'){const s=R.steps&&!R.stepsDone?R.steps[R.i]:null;return mid(s?s.z:'fac')}const w=R.win,e=el();while(w.length>2&&e-w[0].t>30000)w.shift();if(w.length<2)return 0;const dd=w[w.length-1].d-w[0].d,dt=(w[w.length-1].t-w[0].t)/1000;return dd>=15?dt/(dd/1000):0}
+function curPace(){if(R.mode==='tread'){const s=R.steps&&!R.stepsDone?R.steps[R.i]:null;return mid(s?s.z:'fac')}const now=Date.now();while(R.spd.length&&now-R.spd[0].t>12000)R.spd.shift();if(R.spd.length>=3){const v=R.spd.reduce((a,x)=>a+x.s,0)/R.spd.length;return v>.7?1000/v:0}const w=R.win,e=el();while(w.length>2&&e-w[0].t>30000)w.shift();if(w.length<2)return 0;const dd=w[w.length-1].d-w[0].d,dt=(w[w.length-1].t-w[0].t)/1000;return dd>=15?dt/(dd/1000):0}
 function afterDist(){const e=el();while(R.dist>=(R.splits.length+1)*1000){const prev=R.splits.reduce((a,b)=>a+b,0),sp=e/1000-prev;R.splits.push(sp);const n=R.splits.length;speak(`Quilômetro ${n}. Parcial ${spk(sp)}. Ritmo médio ${spk(e/1000/(R.dist/1000))}.`)}}
 function tickRun(){if(!R||R.state==='done')return;const now=Date.now();
  if(R.state==='run'&&R.mode==='tread'){const dt=(now-R.lastTick)/1000;R.dist+=dt/curPace()*1000;afterDist()}R.lastTick=now;
@@ -567,32 +598,40 @@ function tickRun(){if(!R||R.state==='done')return;const now=Date.now();
   if(s.k==='t'){const sec=Math.ceil(rem);if(sec<=3&&sec>=1&&!R.bp[sec]){R.bp[sec]=1;beep(660)}}else if(rem<=100&&!R.bp.h&&s.v>300){R.bp.h=1;speak('Faltam 100 metros')}
   if(rem<=0)nextStep();
   else if(R.mode==='gps'&&s.z!=='rec'&&s.z!=='sol'&&e-R.cue>60&&e-R.stepT>40){const r=Z(s.z),cp=curPace();if(cp&&r[0]){if(cp<r[0]-8){speak('Segura um pouco, tá rápido.');R.cue=e}else if(cp>r[1]+8){speak('Acelera um pouco.');R.cue=e}}}}
- updLive()}
+ draftRun();updLive()}
 function nextStep(){const e=el()/1000;R.i++;R.stepT=e;R.stepD=R.dist;R.bp={};if(R.i>=R.steps.length){R.stepsDone=true;beep(990,.4);speak('Treino concluído. Pode finalizar quando quiser.');return}beep(990,.35);speak(say(R.steps[R.i]))}
 function liveHtml(){return `<div class="live"><div class="row sp"><span class="chip" id="lvMode">${R.mode==='gps'?ic('pin')+' GPS':ic('tread')+' Esteira'}</span><b>${esc(R.name)}</b><span class="chip" id="lvGps"></span></div>
  <div id="lvStep"></div>
  <div class="num bigt" id="lvTime">0:00</div>
  <div class="lg"><div><b class="num" id="lvDist">0,00</b><span>km</span></div><div><b class="num" id="lvPace">--:--</b><span>ritmo atual /km</span></div><div><b class="num" id="lvAvg">--:--</b><span>ritmo médio /km</span></div><div><b class="num" id="lvSplit">--:--</b><span id="lvSplitL">último km</span></div></div>
  ${R.mode==='gps'?`<svg class="route" id="lvRoute" viewBox="0 0 300 170" preserveAspectRatio="xMidYMid meet" style="margin-top:10px"></svg>`:''}
- <div class="ctl"><button class="btn gh" data-act="rnext" id="lvNext" ${R.steps?'':'style="visibility:hidden"'}>${ic('skip')} Etapa</button><button class="round" data-act="rpause" id="lvPause" aria-label="Pausar">${ic('pause')}</button><button class="btn gh" data-act="rfinish">${ic('stop')} Fim</button></div></div>`}
+ <div class="ctlbar"><div class="ctl"><button class="btn gh" data-act="rnext" id="lvNext" ${R.steps?'':'style="visibility:hidden"'}>${ic('skip')} Etapa</button><button class="round" data-act="rpause" id="lvPause" aria-label="Pausar">${ic('pause')}</button><button class="btn gh" data-act="rfinish" id="lvFin">${ic('stop')} Fim</button></div><div class="sub" id="lvHint" style="text-align:center;margin:6px 0 0">Mantém a tela acesa: o iPhone pausa o GPS de apps web com a tela bloqueada</div></div></div>`}
 function updLive(){if(!R||R.state==='setup')return;const e=el()/1000,km=R.dist/1000,cp=curPace();
  const T=(id,v)=>{const x=document.getElementById(id);if(x)x.textContent=v};
  T('lvTime',mmss(e));T('lvDist',kmf(km,2));T('lvPace',cp?mmss(cp):'--:--');T('lvAvg',km>.05?mmss(e/km):'--:--');
  if(R.splits.length)T('lvSplit',mmss(R.splits[R.splits.length-1]));
- if(R.mode==='gps')T('lvGps',R.gps?'±'+Math.round(R.gps)+' m':'sem sinal');
+ 
  const sb=document.getElementById('lvStep');if(sb){if(R.steps&&!R.stepsDone){const s=R.steps[R.i],prog=s.k==='t'?e-R.stepT:R.dist-R.stepD,rem=Math.max(0,s.v-prog),r=Z(s.z);
    let st='';if(r[0]&&cp&&R.mode==='gps'&&s.z!=='rec'){st=cp<r[0]-5?'Rápido demais':cp>r[1]+5?'Acelera':'No ritmo'}
    const nx=R.steps[R.i+1];
    sb.innerHTML=`<div class="stepbox ${s.z!=='rec'&&s.z!=='fac'?'hot':''}"><div class="row sp"><b>${esc(s.l)} · ${valTxt(s.k,s.v)}</b>${st?`<span class="status">${st}</span>`:''}</div><div class="row sp" style="margin-top:6px"><span class="num" style="font-size:30px">${s.k==='t'?mmss(rem):Math.round(rem)+' m'}</span><span style="font-weight:700">${r[0]?mmss(r[0])+'–'+mmss(r[1])+'/km':esc(r[2])}</span></div><div class="pbar"><i style="width:${clamp(prog/s.v*100,0,100)}%"></i></div><div class="sub" style="margin-top:6px;${s.z!=='rec'&&s.z!=='fac'?'color:rgba(255,255,255,.85)':''}">Etapa ${R.i+1} de ${R.steps.length}${nx?' · depois: '+esc(nx.l)+' '+valTxt(nx.k,nx.v):''}</div></div>`}
   else sb.innerHTML=R.steps?`<div class="stepbox"><b>${ic('check')} Etapas concluídas</b></div>`:''}
  const rt=document.getElementById('lvRoute');if(rt&&R.route.length>1&&(!R._rl||R._rl!==R.route.length)){R._rl=R.route.length;rt.innerHTML=routeSvg(R.route)}
- const pb=document.getElementById('lvPause');if(pb)pb.innerHTML=R.state==='run'?ic('pause'):ic('play')}
+ const pb=document.getElementById('lvPause');if(pb){pb.innerHTML=R.state==='run'?ic('pause'):ic('play');pb.setAttribute('aria-label',R.state==='run'?'Pausar':'Retomar')}
+ const hn=document.getElementById('lvHint');if(hn)hn.textContent=R.state==='pause'?'Pausado. Toca no play pra retomar ou em Fim pra encerrar.':(R.mode==='gps'&&R.fixT&&Date.now()-R.fixT>15000?'Sem sinal de GPS há '+Math.round((Date.now()-R.fixT)/1000)+' s':'Mantém a tela acesa: o iPhone pausa o GPS de apps web com a tela bloqueada');
+ const gp=document.getElementById('lvGps');if(gp&&R.mode==='gps')gp.innerHTML=gpsBars(R.gps)+' ±'+(R.gps?Math.round(R.gps):'?')+' m'}
 function routeSvg(pts,W=300,H=170){if(pts.length<2)return '';const la0=pts[0][0]*Math.PI/180,xy=pts.map(p=>[p[1]*Math.cos(la0),-p[0]]);
  const xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys),sc=Math.min((W-30)/((mxx-mnx)||1e-9),(H-30)/((mxy-mny)||1e-9)),ox=(W-(mxx-mnx)*sc)/2,oy=(H-(mxy-mny)*sc)/2;
  const P=xy.map(p=>[(p[0]-mnx)*sc+ox,(p[1]-mny)*sc+oy]),d=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
  return `<path d="${d}" fill="none" stroke="var(--run)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${P[0][0]}" cy="${P[0][1]}" r="6" fill="var(--ok)" stroke="var(--card)" stroke-width="2"/><circle cx="${P[P.length-1][0]}" cy="${P[P.length-1][1]}" r="6" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>`}
-function pauseRun(){if(R.state==='run'){R.acc+=Date.now()-R.t0;R.state='pause';speak('Pausado')}else if(R.state==='pause'){R.t0=Date.now();R.lastTick=Date.now();R.last=null;R.state='run';speak('Retomando');wake()}updLive()}
-function finishRun(){if(R.state==='run'){R.acc+=Date.now()-R.t0}R.state='done';clearInterval(RT);stopWatch();unwake();speak('Corrida finalizada.');
+let drT=0;function draftRun(force){if(!R||R.state==='setup'||R.state==='done')return;const now=Date.now();if(!force&&now-drT<5000)return;drT=now;
+ try{localStorage.setItem('sub30_run',JSON.stringify({k:R.k,id:R.id,name:R.name,tag:R.tag,mode:R.mode,steps:R.steps,i:R.i,stepT:R.stepT,stepD:R.stepD,stepsDone:R.stepsDone,acc:el(),dist:R.dist,route:R.route,splits:R.splits,saved:now}))}catch(e){}}
+function clearDraft(){try{localStorage.removeItem('sub30_run')}catch(e){}}
+function getDraft(){try{const d=JSON.parse(localStorage.getItem('sub30_run')||'null');return d&&Date.now()-d.saved<12*3600e3?d:null}catch(e){return null}}
+function checkRunDraft(){const d=getDraft();if(!d||R)return;openSheet(`<h2>Corrida não finalizada</h2><p class="sub">${esc(d.name)} · ${kmf(d.dist/1000,2)} km em ${mmss(d.acc/1000)}. O app foi fechado ou a página recarregou no meio da corrida.</p><div class="row nw" style="margin-top:12px"><button class="btn run w" data-act="drresume">Retomar</button><button class="btn gh w" data-act="drsave">Encerrar e salvar</button></div><button class="btn gh w" data-act="drdrop" style="margin-top:8px">Descartar</button>`)}
+function restoreDraft(d){R={sel:0,opts:[],mode:d.mode,state:'pause',gps:null,gpsErr:null,watch:null,k:d.k,id:d.id,name:d.name,tag:d.tag,steps:d.steps,i:d.i,stepT:d.stepT,stepD:d.stepD,stepsDone:d.stepsDone,acc:d.acc,t0:0,dist:d.dist,route:d.route||[],win:[],spd:[],last:null,rp:null,splits:d.splits||[],bp:{},cue:0,started:Date.now()};if(R.mode==='gps')startWatch()}
+function pauseRun(){if(R.state==='run'){R.acc+=Date.now()-R.t0;R.state='pause';speak('Pausado')}else if(R.state==='pause'){R.t0=Date.now();R.lastTick=Date.now();R.last=null;R.kf=null;R.state='run';speak('Retomando');wake();if(!RT){RT=setInterval(tickRun,250)}}draftRun(true);updLive()}
+function finishRun(){if(R.state==='run'){R.acc+=Date.now()-R.t0}clearDraft();R.state='done';clearInterval(RT);stopWatch();unwake();speak('Corrida finalizada.');
  const sec=Math.round(R.acc/1000),km=R.dist/1000;R.sum={sec,km,rpe:0};openScr(summaryHtml())}
 function summaryHtml(){const s=R.sum,mx=Math.max(...R.splits,1),mn=Math.min(...R.splits,mx);
  return `<div class="scr">${bar('Resumo','rdiscard')}
@@ -729,10 +768,13 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case 'go':startRun();break;
  case 'rpause':pauseRun();break;
  case 'rnext':if(R&&R.steps&&!R.stepsDone)nextStep();break;
- case 'rfinish':if(b.dataset.c){finishRun()}else{b.dataset.c=1;b.innerHTML='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.innerHTML=ic('stop')+' Fim'}},3000)}break;
+ case 'rfinish':if(b.dataset.c){finishRun()}else{b.dataset.c=1;b.innerHTML='Toca de novo';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.innerHTML=ic('stop')+' Fim'}},3000)}break;
  case 'rrpe':R.sum.rpe=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));break;
  case 'rsave':saveRun();break;
- case 'rdiscard':if(b.dataset.c){R=null;closeScr()}else{b.dataset.c=1;toast('Toca de novo pra descartar a corrida')}break;
+ case 'drresume':{const d=getDraft();closeSheet();if(!d)break;restoreDraft(d);openScr(liveHtml());clearInterval(RT);RT=setInterval(tickRun,250);updLive();break}
+ case 'drsave':{const d=getDraft();closeSheet();if(!d)break;restoreDraft(d);stopWatch();R.state='done';clearDraft();R.sum={sec:Math.round(d.acc/1000),km:d.dist/1000,rpe:0};openScr(summaryHtml());break}
+ case 'drdrop':clearDraft();closeSheet();break;
+ case 'rdiscard':if(b.dataset.c){R=null;clearDraft();closeScr()}else{b.dataset.c=1;toast('Toca de novo pra descartar a corrida')}break;
  case 'runview':runView(id);break;
  case 'rdel':S.runs=S.runs.filter(r=>r.id!==id);save();closeScr();toast('Corrida apagada');break;
  case 'manual':closeSheet();manualRun(k,id);break;
@@ -759,6 +801,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case 'setsave':{const c=parseT($('#c5').value),g=parseT($('#g5').value);if(c<900||g<900){toast('Usa o formato mm:ss');return}S.settings.cur5k=c;S.settings.goal=g-1;save();render();toast('Ajustes salvos');break}
  case 'bkcopy':navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Dados copiados'),()=>toast('Não consegui copiar'));break;
  case 'bkpaste':openSheet(`<div class="row sp"><h2>Colar dados</h2><button class="ib" data-act="sclose" aria-label="Fechar">${ic('x')}</button></div><p class="sub">Cola o texto copiado na outra versão. Substitui os dados daqui.</p><textarea id="bkt" rows="6"></textarea><button class="btn w" data-act="bkload" style="margin-top:10px">Importar</button>`);break;
+ case 'syconn':{const u=$('#syu').value.trim(),k=$('#syk').value.trim(),c=$('#syc').value.trim();if(!/^https:\/\/.+/.test(u)||k.length<20||c.length<20){toast('Confere URL, chave e código (mín. 20 caracteres)');return}SY={url:u,key:k,code:c};try{localStorage.setItem('sub30_sync',JSON.stringify(SY))}catch(e){}IDB.set('sync',SY);toast('Conectando…');boot().then(()=>{render();toast(cloud==='nuvem'?'Nuvem conectada':'Não conectou. Confere os dados e o SQL.')});break}
+ case 'syoff':SY={};try{localStorage.removeItem('sub30_sync')}catch(e){}IDB.set('sync',{});cloud='aparelho';render();toast('Nuvem desligada');break;
  case 'bkload':try{const o=JSON.parse($('#bkt').value);if(!o||!o.settings)throw 0;S=migrate(o);save();closeSheet();render();toast('Dados importados')}catch(e){toast('Texto inválido')}break;
  }});
 document.addEventListener('input',e=>{const t=e.target;
@@ -769,7 +813,8 @@ window.addEventListener('hashchange',()=>{if(!$('#scr').classList.contains('on')
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R&&R.state==='run')wake()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>setTimeout(FIG.recolor,50));
 new MutationObserver(()=>setTimeout(FIG.recolor,50)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-render();initCloud();
+render();initCloud();boot();checkRunDraft();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syOn()&&!R&&!P)syPull().then(d=>{if(d&&(d.t||0)>(S.t||0)){S=migrate(d);persistLocal();render()}}).catch(()=>{})});
 }
 
 </script>
