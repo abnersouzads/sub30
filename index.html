@@ -190,6 +190,8 @@ nav .fab .ic{width:26px;height:26px}
 .kmk{background:#11141a;color:#fff;border:2px solid #fff;border-radius:99px;display:grid!important;place-items:center;font:800 11px var(--f);box-shadow:0 1px 4px rgb(0 0 0/.3)}
 .leaflet-control-attribution{font-size:9px!important}
 
+.map.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+
 body{padding-top:env(safe-area-inset-top)}
 </style></head><body>
 <main id="app"></main>
@@ -531,7 +533,10 @@ let LL=null;
 function loadLeaflet(){if(IN_FRAME)return Promise.reject(new Error('frame'));if(window.L)return Promise.resolve(window.L);if(LL)return LL;
  LL=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>ok(window.L);s.onerror=()=>{LL=null;no(new Error('leaflet'))};document.head.appendChild(s)});return LL}
 const darkMode=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-function baseMap(L,el){el.innerHTML='';const m=L.map(el,{zoomControl:false,attributionControl:true,tap:true});L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/'+(darkMode()?'dark_all':'voyager')+'/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(m);m.attributionControl.setPrefix(false);setTimeout(()=>m.invalidateSize(),120);return m}
+const TILES=[['https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}],['https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}]];
+function baseMap(L,el){el.innerHTML='';const m=L.map(el,{zoomControl:false,attributionControl:true,tap:true});m.attributionControl.setPrefix(false);if(darkMode())el.classList.add('dk');
+ let i=0,errs=0,layer=null;const use=()=>{if(layer)m.removeLayer(layer);errs=0;layer=L.tileLayer(TILES[i][0],TILES[i][1]).addTo(m);layer.on('tileerror',()=>{if(++errs>=3&&i<TILES.length-1){i++;use()}})};use();
+ setTimeout(()=>m.invalidateSize(),120);return m}
 const meIcon=L=>({radius:8,color:'#fff',weight:3,fillColor:'#2b9ae6',fillOpacity:1});
 function mapsInit(){document.querySelectorAll('[data-map]:not([data-mi])').forEach(el=>{el.dataset.mi=1;const t=el.dataset.map;
  loadLeaflet().then(L=>{
