@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Sub 30",
+    "slug": "sub30",
+    "scheme": "sub30",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.abnersouza.sub30",
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIBackgroundModes": ["location", "audio"]
+      }
+    },
+    "android": {
+      "package": "com.abnersouza.sub30",
+      "adaptiveIcon": {
+        "backgroundColor": "#0d0f13",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "O Sub 30 usa a localização pra medir a corrida mesmo com a tela bloqueada.",
+          "locationWhenInUsePermission": "O Sub 30 usa a localização pra medir distância e ritmo da corrida.",
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        { "enableRemoteNotifications": false, "color": "#6b5cff" }
+      ]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

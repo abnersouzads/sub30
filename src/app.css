@@ -180,3 +180,11 @@ nav .fab .ic{width:26px;height:26px}
 .leaflet-control-attribution{font-size:9px!important}
 
 .map.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+/* número da máquina no lugar da animação */
+.mq{width:100%;height:100%;display:grid;place-content:center;justify-items:center;line-height:1;color:var(--str);font-weight:800;text-align:center}
+.mq small{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.mq b{font-size:26px}
+.thumb .mq{color:#5a4be0}.thumb .mq small{color:#7a8090}
+.mq.sm{width:44px;height:44px;border-radius:14px;background:var(--card2);flex:none}.mq.sm b{font-size:17px}
+.mq.lg b{font-size:64px}.mq.lg small{font-size:13px;margin-bottom:6px}.mq.lg .ic{width:56px;height:56px}
+.ib:disabled{opacity:.35;cursor:default}
